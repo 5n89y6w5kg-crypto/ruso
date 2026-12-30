@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Мониторинг Согд 2027</title>
+<style>
+:root{color-scheme:light;--bg:#f2f5f4;--card:#fff;--ink:#14231d;--mute:#5d6d66;--line:#d8e0dc;--a:#008a57;--b:#7a2a8c;--bad:#c0362c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101714;--card:#19231f;--ink:#e8f0ec;--mute:#99aba3;--line:#2d3b35;--a:#3ccf91;--b:#cf8ae0;--bad:#ff8a7e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:12px}
+[hidden]{display:none!important}
+section,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;min-width:0}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.05rem;margin:0 0 8px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0}
+button{cursor:pointer;font-weight:600}
+.on{background:var(--a);border-color:var(--a);color:var(--card)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.field{display:grid;grid-template-columns:1fr 100px;gap:6px;margin-top:6px;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.big{font-size:2.6rem;font-weight:800;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute);font-size:.88rem}.bad{color:var(--bad)}.good{color:var(--a)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+#chart{display:flex;align-items:flex-end;gap:3px;height:160px}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.tv main{max-width:none;font-size:1.5vw}
+.tv .noTv{display:none!important}
+.tv .big{font-size:5vw}.tv .mute{font-size:1.1vw}.tv #chart{height:22vh}
+</style>
+</head>
+<body>
+<main>
+<div class="row" style="justify-content:space-between"><h1>Мониторинг Согд</h1><input type="month" id="month" aria-label="Месяц"></div>
+
+<section id="login">
+<h2>Вход</h2>
+<div class="row"><input id="email" type="email" placeholder="Логин (почта)" autocomplete="username"><input id="pass" type="password" placeholder="Пароль" autocomplete="current-password"><button class="on" id="enter">Войти</button></div>
+</section>
+<div id="msg" class="mute" role="status"></div>
+
+<div id="app" hidden>
+<nav class="row noTv">
+<button data-tab="dash" class="on">Дашборд</button><button data-tab="cmp">Сравнение</button><button data-tab="input" class="ed">Ввод</button><button data-tab="mgr" class="ed">Менеджеры</button><button id="tvb">ТВ-режим</button><button id="exit">Выйти</button>
+</nav>
+
+<div id="dash">
+<div class="cards" id="cards"></div>
+<section><h2>Менеджеры</h2><div class="scroll"><table id="rank"></table></div></section>
+<section><h2>По дням: <span class="good">ССМ</span> и <span style="color:var(--b)">ФС</span></h2><div id="chart"></div><div class="mute" id="gaps"></div></section>
+</div>
+
+<div id="cmp" hidden>
+<section><h2>Период и с чем сравнить</h2>
+<div class="row"><input type="date" id="a1" aria-label="Начало"><input type="date" id="a2" aria-label="Конец"></div>
+<div class="row"><select id="mode"><option value="prev">Предыдущий период</option><option value="1">Месяц назад</option><option value="12">Год назад</option><option value="custom">Свои даты</option></select></div>
+<div class="row"><input type="date" id="b1" aria-label="Начало сравнения"><input type="date" id="b2" aria-label="Конец сравнения"></div>
+<div class="scroll"><table id="diff"></table></div></section>
+<section><h2>Год по месяцам</h2><div class="scroll"><table id="year"></table></div></section>
+<section><h2>Дни недели за период (в среднем)</h2><div class="scroll"><table id="week"></table></div></section>
+</div>
+
+<div id="input" hidden>
+<section><h2>Факт за день</h2>
+<div class="mute">По умолчанию выбрано вчера. Вводите результат за этот день, не нарастающим итогом.</div>
+<div class="row"><input type="date" id="day"></div>
+<div id="facts"></div>
+<div class="row"><button class="on" id="saveF">Сохранить факт</button></div></section>
+<section><h2>План на месяц (выбран вверху)</h2><div id="plans"></div>
+<div class="row"><button class="on" id="saveP">Сохранить план</button></div></section>
+</div>
+
+<div id="mgr" hidden>
+<section><h2>Менеджеры</h2><div id="list"></div>
+<div class="row"><button id="addM">Добавить менеджера</button><button class="on" id="saveM">Сохранить</button></div>
+<div class="row"><button id="csv">Скачать все данные (CSV)</button></div></section>
+</div>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const sb=supabase.createClient(CONFIG.url,CONFIG.key);
+let F={},P={},M=[],role=null;
+
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const D=s=>new Date(s+'T12:00:00');
+const add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)};
+const yest=()=>add(iso(new Date()),-1);
+const end=m=>iso(new Date(+m.slice(0,4),+m.slice(5,7),0,12));
+const back=(s,n)=>{const d=D(s),last=new Date(d.getFullYear(),d.getMonth()-n+1,0).getDate();return iso(new Date(d.getFullYear(),d.getMonth()-n,Math.min(d.getDate(),last),12))};
+const ru=s=>s.split('-').reverse().join('.');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f=v=>v===null?'—':Math.round(v*10/10).toLocaleString('ru-RU');
+const say=t=>$('msg').textContent=t;
+
+const days=(a,b)=>Object.keys(F).filter(d=>d>=a&&d<=b).sort();
+function sum(key,a,b){let t=0,n=0,last=null;for(const d of days(a,b)){const v=F[d][key];if(v!==undefined){t+=v;n++;last=d}}return{t,n,last}}
+const total=(k,a,b)=>k==='all'?sum('ssm',a,b).t+sum('fs',a,b).t:sum(k,a,b).t;
+const has=(k,a,b)=>k==='all'?sum('ssm',a,b).n+sum('fs',a,b).n>0:sum(k,a,b).n>0;
+const people=()=>M.filter(m=>m.active||Object.values(F).some(x=>x['m'+m.id]!==undefined));
+const rowsAll=()=>[['ssm','ССМ'],['fs','ФС'],['all','Согд'],...people().map(m=>['m'+m.id,m.name])];
+
+function stat(key,m){
+  const a=m+'-01',b=end(m),p=P[m]||{};
+  const keys=key==='all'?['ssm','fs']:[key];
+  let fact=0,fc=0,any=false,pl=0,lastDay=0;
+  for(const k of keys){
+    const s=sum(k,a,b);pl+=p[k]||0;fact+=s.t;
+    if(s.n){any=true;const el=+s.last.slice(8);lastDay=Math.max(lastDay,el);fc+=s.t/el*+b.slice(8)}
+  }
+  const left=+b.slice(8)-lastDay;
+  return{pl,fact,fc:any?fc:null,pct:pl?fact/pl*100:null,rest:pl?Math.max(0,pl-fact):null,need:pl&&left?Math.ceil(Math.max(0,pl-fact)/left):null};
+}
+const tone=s=>s.pl&&s.fc!==null?(s.fc>=s.pl?'good':'bad'):'';
+const table=(id,head,rows)=>$(id).innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+rows.join('');
+
+function render(){
+  const m=$('month').value,a=m+'-01',b=end(m);
+  $('cards').innerHTML=[['ssm','ССМ'],['fs','ФС'],['all','Согд']].map(([k,n])=>{const s=stat(k,m);return `<div class="card"><h2>${n}</h2><div class="big">${f(s.fact)}</div><div>План ${s.pl?f(s.pl):'—'} · ${s.pct===null?'—':f(s.pct)+'%'}</div><div class="${tone(s)}">Прогноз ${f(s.fc)}</div><div class="mute">Нужно в день: ${f(s.need)}</div></div>`}).join('');
+  table('rank',['Менеджер','План','Факт','%','Прогноз','Остаток'],people().map(x=>({x,s:stat('m'+x.id,m)})).sort((i,j)=>(j.s.pct??-1)-(i.s.pct??-1)||j.s.fact-i.s.fact).map(({x,s},i)=>`<tr><td>${i+1}. ${esc(x.name)} <span class="mute">${esc(x.channel)}</span></td><td>${s.pl?f(s.pl):'—'}</td><td><b>${f(s.fact)}</b></td><td>${s.pct===null?'—':f(s.pct)+'%'}</td><td class="${tone(s)}">${f(s.fc)}</td><td>${f(s.rest)}</td></tr>`));
+  const all=[];for(let d=a;d<=b;d=add(d,1))all.push(d);
+  const v=(d,k)=>F[d]?.[k]||0,max=Math.max(1,...all.map(d=>v(d,'ssm')+v(d,'fs')));
+  $('chart').innerHTML=all.map(d=>`<div class="bar" title="${ru(d)}: ${v(d,'ssm')+v(d,'fs')}"><i style="height:${v(d,'fs')/max*100}%;background:var(--b)"></i><i style="height:${v(d,'ssm')/max*100}%;background:var(--a)"></i></div>`).join('');
+  const gaps=all.filter(d=>d<=yest()&&(F[d]?.ssm===undefined||F[d]?.fs===undefined));
+  $('gaps').textContent=gaps.length?'Не внесены ССМ или ФС: '+gaps.map(d=>+d.slice(8)).join(', ')+' числа.':'';
+  compare();yearly(m.slice(0,4));
+}
+
+function compare(){
+  const a=$('a1').value,b=$('a2').value,mode=$('mode').value;
+  if(!a||!b)return;
+  if(mode!=='custom'){
+    let x,y;
+    if(mode==='prev'){y=add(a,-1);x=add(y,-Math.round((D(b)-D(a))/864e5))}
+    else{x=back(a,+mode);y=back(b,+mode);if(b===end(b.slice(0,7)))y=end(y.slice(0,7))}
+    $('b1').value=x;$('b2').value=y;
+  }
+  const c=$('b1').value,d=$('b2').value;
+  table('diff',['','Период','Было','Разница'],rowsAll().map(([k,n])=>{
+    const p=has(k,a,b)?total(k,a,b):null,q=has(k,c,d)?total(k,c,d):null;
+    const r=p===null||q===null?null:p-q;
+    return `<tr><td>${esc(n)}</td><td><b>${f(p)}</b></td><td>${f(q)}</td><td class="${r>0?'good':r<0?'bad':''}">${r===null?'—':(r>0?'+':'')+f(r)+(q?` (${f(r/q*100)}%)`:'')}</td></tr>`}));
+  table('week',['День','ССМ','ФС','Согд'],['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((n,i)=>{
+    const l=days(a,b).filter(x=>(D(x).getDay()+6)%7===i&&F[x].ssm!==undefined&&F[x].fs!==undefined);
+    const av=g=>l.length?f(l.reduce((s,x)=>s+g(F[x]),0)/l.length):'—';
+    return `<tr><td>${n}</td><td>${av(x=>x.ssm)}</td><td>${av(x=>x.fs)}</td><td>${av(x=>x.ssm+x.fs)}</td></tr>`}));
+}
+
+function yearly(y){
+  const names=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+  table('year',[y,'ССМ','ФС','Согд','% плана'],names.map((n,i)=>{
+    const m=y+'-'+String(i+1).padStart(2,'0'),s=stat('all',m),a=m+'-01',b=end(m),ok=has('all',a,b);
+    return `<tr><td>${n}</td><td>${ok?f(total('ssm',a,b)):'—'}</td><td>${ok?f(total('fs',a,b)):'—'}</td><td>${ok?f(s.fact):'—'}</td><td>${ok&&s.pct!==null?f(s.pct)+'%':'—'}</td></tr>`}));
+}
+
+function forms(){
+  const active=[['ssm','ССМ'],['fs','ФС'],...M.filter(m=>m.active).map(m=>['m'+m.id,m.name])];
+  const make=(src,p)=>active.map(([k,n])=>`<label class="field"><span>${esc(n)}</span><input type="number" min="0" step="1" inputmode="numeric" data-${p}="${k}" value="${src[k]??''}"></label>`).join('');
+  $('facts').innerHTML=make(F[$('day').value]||{},'f');
+  $('plans').innerHTML=make(P[$('month').value]||{},'p');
+}
+const mrow=m=>`<div class="row" data-id="${m.id||''}"><input value="${esc(m.name)}" placeholder="Имя" style="flex:1"><select aria-label="Канал">${['','ССМ','ФС'].map(c=>`<option ${c===m.channel?'selected':''} value="${c}">${c||'Канал —'}</option>`).join('')}</select><label><input type="checkbox" ${m.active?'checked':''}> активен</label></div>`;
+
+async function all(t,order){
+  let out=[],from=0;
+  for(;;){
+    let q=sb.from(t).select('*');for(const o of order)q=q.order(o);
+    const{data,error}=await q.range(from,from+999);
+    if(error)throw error;
+    out=out.concat(data);if(data.length<1000)return out;from+=1000;
+  }
+}
+async function load(refill){
+  try{
+    const[fa,pl,mg]=await Promise.all([all('facts',['day','key']),all('plans',['month','key']),all('managers',['id'])]);
+    F={};P={};M=mg;
+    fa.forEach(r=>(F[r.day]??={})[r.key]=r.value);
+    pl.forEach(r=>(P[r.month]??={})[r.key]=r.value);
+    render();
+    if(refill){forms();$('list').innerHTML=M.map(mrow).join('')}
+  }catch(e){say('Не удалось загрузить данные: '+e.message)}
+}
+
+async function save(table,col,id,attr){
+  if(!id)return;
+  const inputs=[...document.querySelectorAll(`[data-${attr}]`)];
+  if(inputs.some(i=>!i.checkValidity()))return say('Нужны целые числа от 0.');
+  const up=inputs.filter(i=>i.value!=='').map(i=>({[col]:id,key:i.dataset[attr],value:+i.value}));
+  const del=inputs.filter(i=>i.value==='').map(i=>i.dataset[attr]);
+  let error;
+  if(up.length)({error}=await sb.from(table).upsert(up));
+  if(!error&&del.length)({error}=await sb.from(table).delete().eq(col,id).in('key',del));
+  if(error)return say('Не сохранено: '+error.message);
+  say('Сохранено.');await load(true);
+}
+$('saveF').onclick=()=>save('facts','day',$('day').value,'f');
+$('saveP').onclick=()=>save('plans','month',$('month').value,'p');
+
+$('addM').onclick=()=>$('list').insertAdjacentHTML('beforeend',mrow({name:'',channel:'',active:true}));
+$('saveM').onclick=async()=>{
+  for(const row of $('list').children){
+    const[name,channel,active]=row.querySelectorAll('input,select');
+    if(!name.value.trim())continue;
+    const v={name:name.value.trim(),channel:channel.value,active:active.checked},id=row.dataset.id;
+    const{data,error}=id?await sb.from('managers').update(v).eq('id',id):await sb.from('managers').insert(v).select().single();
+    if(error)return say('Не сохранено: '+error.message);
+    if(!id)row.dataset.id=data.id;
+  }
+  say('Сохранено.');await load(true);
+};
+
+$('csv').onclick=()=>{
+  const name=k=>M.find(m=>'m'+m.id===k)?.name||({ssm:'ССМ',fs:'ФС'})[k]||k;
+  const line=(t,d,k,v)=>`${t};${d};"${name(k).replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")}";${v}`;
+  const rows=['Тип;Дата;Кто;Значение'];
+  for(const[d,o]of Object.entries(F))for(const k in o)rows.push(line('Факт',d,k,o[k]));
+  for(const[m,o]of Object.entries(P))for(const k in o)rows.push(line('План',m,k,o[k]));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv'}));
+  a.download=`monitoring-${iso(new Date())}.csv`;a.click();
+};
+
+function tab(id){
+  ['dash','cmp','input','mgr'].forEach(t=>$(t).hidden=t!==id);
+  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===id));
+  say('');if(id==='input'||id==='mgr')load(true);
+}
+document.querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>tab(x.dataset.tab));
+$('tvb').onclick=()=>{tab('dash');document.body.classList.add('tv');say('Выход из ТВ-режима: нажмите на экран.');document.documentElement.requestFullscreen?.().catch(()=>{});setTimeout(()=>say(''),4000)};
+$('app').addEventListener('click',e=>{if(document.body.classList.contains('tv')&&!e.target.closest('#tvb')){document.body.classList.remove('tv');document.exitFullscreen?.().catch(()=>{})}});
+
+$('month').value=yest().slice(0,7);
+$('day').value=yest();
+function period(){const m=$('month').value;$('a1').value=m+'-01';$('a2').value=m===yest().slice(0,7)?yest():end(m)}
+period();
+$('month').onchange=()=>{if(!$('month').value)$('month').value=yest().slice(0,7);period();render();forms()};
+$('day').onchange=forms;
+['a1','a2','mode'].forEach(i=>$(i).onchange=compare);
+['b1','b2'].forEach(i=>$(i).onchange=()=>{$('mode').value='custom';compare()});
+
+async function start(){
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session)return;
+  const{data,error}=await sb.from('members').select('role').eq('user_id',session.user.id).maybeSingle();
+  if(error||!data)return say(error?'Ошибка: '+error.message:'У этого пользователя нет доступа. Добавьте его в таблицу members.');
+  role=data.role;
+  document.querySelectorAll('.ed').forEach(x=>x.hidden=role!=='editor');
+  $('login').hidden=true;$('app').hidden=false;say('');
+  await load(true);
+}
+$('enter').onclick=async()=>{
+  const{error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});
+  if(error)return say('Не удалось войти: '+error.message);
+  $('pass').value='';start();
+};
+$('exit').onclick=async()=>{await sb.auth.signOut();location.reload()};
+
+let shown=yest();
+setInterval(()=>{
+  if(!role)return;
+  if(yest()!==shown){
+    if($('month').value===shown.slice(0,7))$('month').value=yest().slice(0,7);
+    shown=yest();$('day').value=shown;period();load(true);
+  }else load(false);
+},60000);
+start();
+</script>
+</body>
+</html>
